@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="recipeApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Recipe Box</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        /* Search and Form Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        button {
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover {
+            background-color: #219653;
+        }
+        /* Add Recipe Form */
+        .recipe-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .recipe-form h3 {
+            margin-top: 0;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        /* Recipe Cards */
+        .recipe-card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .recipe-card:hover {
+            transform: translateY(-2px);
+        }
+        .recipe-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .recipe-header h2 {
+            margin: 0;
+            color: #2980b9;
+        }
+        .category-badge {
+            background: #e2e8f0;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .recipe-details {
+            margin-top: 15px;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+        .delete-btn {
+            background-color: #e74c3c;
+            padding: 5px 10px;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+        .delete-btn:hover {
+            background-color: #c0392b;
+        }
+    </style>
+</head>
+<body ng-controller="RecipeController">
+
+    <div class="container">
+        <h1>My Digital Recipe Box</h1>
+
+        <div class="controls">
+            <input type="text" ng-model="searchText" placeholder="Search recipes by name, category, or ingredients...">
+        </div>
+
+        <div class="recipe-form">
+            <h3>Add a New Recipe</h3>
+            <form ng-submit="addRecipe()">
+                <div class="form-group">
+                    <input type="text" ng-model="newRecipe.title" placeholder="Recipe Title (e.g., Chocolate Chip Cookies)" required>
+                </div>
+                <div class="form-group">
+                    <input type="text" ng-model="newRecipe.category" placeholder="Category (e.g., Dessert, Dinner)" required>
+                </div>
+                <div class="form-group">
+                    <textarea ng-model="newRecipe.ingredients" placeholder="Ingredients (comma separated)" rows="2" required></textarea>
+                </div>
+                <div class="form-group">
+                    <textarea ng-model="newRecipe.instructions" placeholder="Preparation Instructions" rows="3" required></textarea>
+                </div>
+                <button type="submit">Add Recipe</button>
+            </form>
+        </div>
+
+        <div class="recipe-list">
+            <div class="recipe-card" ng-repeat="recipe in recipes | filter:searchText">
+                <div class="recipe-header" ng-click="recipe.showDetails = !recipe.showDetails">
+                    <h2>{{ recipe.title }}</h2>
+                    <span class="category-badge">{{ recipe.category }}</span>
+                </div>
+
+                <div class="recipe-details" ng-show="recipe.showDetails">
+                    <h4>Ingredients:</h4>
+                    <ul>
+                        <li ng-repeat="ingredient in recipe.ingredients.split(',') track by $index">
+                            {{ ingredient.trim() }}
+                        </li>
+                    </ul>
+                    
+                    <h4>Instructions:</h4>
+                    <p style="white-space: pre-line;">{{ recipe.instructions }}</p>
+
+                    <button class="delete-btn" ng-click="deleteRecipe($index); $event.stopPropagation();">Delete Recipe</button>
+                </div>
+            </div>
+            
+            <p style="text-align: center; color: #7f8c8d;" ng-if="(recipes | filter:searchText).length === 0">
+                No recipes found. Try adding a new one!
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // 1. Initialize the Angular Module
+        var app = angular.module('recipeApp', []);
+
+        // 2. Define the Controller
+        app.controller('RecipeController', function($scope) {
+            
+            // Starter default recipes
+            $scope.recipes = [
+                {
+                    title: "Classic Pancakes",
+                    category: "Breakfast",
+                    ingredients: "1 cup flour, 2 tbsp sugar, 1 cup milk, 1 egg, 2 tbsp melted butter",
+                    instructions: "1. Mix dry ingredients in one bowl.\n2. Whisk wet ingredients in another.\n3. Combine together gently.\n4. Pour onto a hot griddle and flip when bubbly.",
+                    showDetails: false
+                },
+                {
+                    title: "Garlic Butter Pasta",
+                    category: "Dinner",
+                    ingredients: "200g Pasta, 4 cloves garlic, 2 tbsp Butter, Parmesan cheese, Salt, Pepper",
+                    instructions: "1. Boil pasta according to package instructions.\n2. Melt butter in a pan and sauté minced garlic until fragrant.\n3. Toss cooked pasta in the garlic butter.\n4. Top with parmesan cheese, salt, and pepper.",
+                    showDetails: false
+                }
+            ];
+
+            // Object to bind to the "Add Recipe" form
+            $scope.newRecipe = {};
+
+            // Function to add a recipe to the list
+            $scope.addRecipe = function() {
+                // Set default toggle state to false
+                $scope.newRecipe.showDetails = false;
+                
+                // Push form data into our main array
+                $scope.recipes.push($scope.newRecipe);
+                
+                // Clear the form fields for the next input
+                $scope.newRecipe = {};
+            };
+
+            // Function to delete a recipe
+            $scope.deleteRecipe = function(index) {
+                $scope.recipes.splice(index, 1);
+            };
+        });
+    </script>
+</body>
+</html>
